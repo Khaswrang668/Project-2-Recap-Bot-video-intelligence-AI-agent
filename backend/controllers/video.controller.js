@@ -64,7 +64,11 @@ export const processVideo = asyncHandler(async(req,res)=>{
    const audioPath = `uploads/outputs/uploaded_file-${videoId}.mp3`
    
    try{
+     console.time('total')
+
+     console.time('ffmpeg')
      await extractAudioFile(videoPath,audioPath)
+     console.timeEnd('ffmpeg')
 
      const audioStats = fs.statSync(audioPath)
      console.log(`Extracted audio size: ${audioStats.size} bytes`)
@@ -72,15 +76,24 @@ export const processVideo = asyncHandler(async(req,res)=>{
      throw new Error("Extracted audio is empty or too small — this video likely has no audio track, or the file is corrupted.")
      }
      
+     console.time('whisper')
      const transcription = await transcriptAudio(audioPath); //Convert audio file to text
-     console.log(`transcription: ${transcription}`)
+     console.timeEnd('whisper')
 
+     console.log(`transcription: ${transcription}`)
+     
+     console.time('langchain')
      const chunkedText = await textSplitter(transcription); //Chunk the text
+     console.timeEnd('langchain')
+
      console.log(`chunkedText: ${chunkedText}`)
      
      // remove JSON.stringify — use the array directly
+     console.time('embedding')
      const embeddingResults = await convertToVectorEmbeddings(chunkedText);
+     console.timeEnd('embedding')
 
+     console.timeEnd('total')
      const rows = chunkedText.map((chunk, i) => ({
       body: chunk,
       embedding: embeddingResults[i].embedding,

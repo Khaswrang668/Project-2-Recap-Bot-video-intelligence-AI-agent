@@ -7,7 +7,7 @@ export const extractAudioFile = async (videoPath,audioPath) => {
     await new Promise((resolve,reject)=>{
         ffmpeg(videoPath)
         .audioCodec('libmp3lame')
-        .audioBitrate('32k')
+        .audioBitrate('16k')
         .audioChannels(1)
         .output(audioPath)
         .noVideo() 

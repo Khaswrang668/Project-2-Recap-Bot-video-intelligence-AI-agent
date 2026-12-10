@@ -1,20 +1,16 @@
-import { openai } from '../utils/openaiClient.js';
-import { toFile } from 'openai/uploads';
+import { groqAudioClient } from '../utils/openaiClient.js';
 import fs from 'fs';
-import path from 'path';
 
-export const transcriptAudio = async(filepath) =>{
-    try{
-    const buffer = fs.readFileSync(filepath);
-    const file = await toFile(buffer, path.basename(filepath));
+export const transcriptAudio = async (filepath) => {
+  try {
+    const transcription = await groqAudioClient.audio.transcriptions.create({
+      file: fs.createReadStream(filepath),
+      model: 'whisper-large-v3-turbo',
+    });
 
-    const transcription = await openai.audio.transcriptions.create({
-        file,
-        model: 'whisper-1'
-    })
     return transcription.text;
-    }
-    catch(error){
-    console.log(`Error in transcription: ${error.message}`)
-    }
-}
+  } catch (error) {
+    console.error(`Error in transcription: ${error.message}`);
+    throw error;
+  }
+};
