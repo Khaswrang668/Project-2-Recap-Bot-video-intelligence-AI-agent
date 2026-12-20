@@ -84,6 +84,7 @@ export function VideoUploadModal({ open, onClose, onComplete }) {
   }
 
   const isUploading = status?.stage === "uploading"
+  const isExtracting = status?.stage === "extracting"
   const isProcessing = status?.stage === "processing" || status?.stage === "initializing"
   const pct = Math.round((status?.progress || 0) * 100)
 
@@ -193,6 +194,7 @@ export function VideoUploadModal({ open, onClose, onComplete }) {
             </>
           ) : (
             <ProcessingState
+              isExtracting={isExtracting}
               isUploading={isUploading}
               isProcessing={isProcessing}
               pct={pct}
@@ -207,7 +209,7 @@ export function VideoUploadModal({ open, onClose, onComplete }) {
   )
 }
 
-function ProcessingState({ isUploading, isProcessing, pct, message, fileName, onCancel }) {
+function ProcessingState({ isExtracting, isUploading, isProcessing, pct, message, fileName, onCancel }) {
   return (
     <div className="flex flex-col gap-5 py-2">
       <div className="flex items-center gap-3 rounded-xl border border-border bg-input p-3">
@@ -219,12 +221,22 @@ function ProcessingState({ isUploading, isProcessing, pct, message, fileName, on
           <p className="text-xs text-muted-foreground">{message || "Working…"}</p>
         </div>
       </div>
-
+      {isExtracting && (
+  <div className="flex items-center gap-3 rounded-xl bg-primary/5 p-4">
+    <Loader2 size={20} className="animate-spin text-primary" />
+    <div>
+      <p className="text-sm font-medium text-foreground">Preparing your video…</p>
+      <p className="text-xs text-muted-foreground">
+        Extracting the audio on your device so the upload is much smaller and faster.
+      </p>
+    </div>
+  </div>
+)}
       {/* Upload progress bar */}
       {isUploading && (
         <div>
           <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
-            <span>Uploading</span>
+            <span>{message?.startsWith("Uploading audio") ? "Uploading audio" : "Uploading"}</span>
             <span>{pct}%</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">

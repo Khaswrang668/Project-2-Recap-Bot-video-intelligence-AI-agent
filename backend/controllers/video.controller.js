@@ -67,8 +67,14 @@ export const processVideo = asyncHandler(async(req,res)=>{
      console.time('total')
 
      console.time('ffmpeg')
-     await extractAudioFile(videoPath,audioPath)
-     console.timeEnd('ffmpeg')
+if (req.file.mimetype?.startsWith('audio/')) {
+  // Browser already extracted the audio, so skip re-encoding
+  fs.renameSync(videoPath, audioPath)
+} else {
+  // Original video uploaded (browser extraction failed)
+  await extractAudioFile(videoPath,audioPath)
+}
+console.timeEnd('ffmpeg')
 
      const audioStats = fs.statSync(audioPath)
      console.log(`Extracted audio size: ${audioStats.size} bytes`)

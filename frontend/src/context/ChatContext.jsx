@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useRef, useState } from "react"
 import { chatApi, videoApi } from "@/services/api"
 import { useToast } from "./ToastContext"
-
+import { extractAudio } from "@/lib/extractAudio"
 const ChatContext = createContext(null)
 
 export function ChatProvider({ children }) {
@@ -123,18 +123,43 @@ export function ChatProvider({ children }) {
         const videoId = idRes.videoId
         if (!videoId) throw new Error("Backend did not return a video id.")
 
-        onStatus?.({ stage: "uploading", progress: 0, message: "Uploading video…" })
-        await videoApi.processVideo(videoId, file, {
-          signal,
-          onUploadProgress: (p) => {
-            if (p < 1) onStatus?.({ stage: "uploading", progress: p, message: "Uploading video…" })
-            else
-              onStatus?.({
-                stage: "processing",
-                message: "Processing your video — transcribing & embedding…",
-              })
-          },
-        })
+        let uploadFile = file
+let uploadLabel = "Uploading video…"
+try {
+  uploadFile = await extractAudio(file, {
+    signal,
+    onStage: ({ stage, progress }) =>
+      onStatus?.({
+        stage: "extracting",
+        progress,
+        message:
+          stage === "loading"
+            ? "Loading audio tools (first time only)…"
+            : "Extracting audio from your video…",
+      }),
+  })
+  uploadLabel = "Uploading audio…"
+} catch (err) {
+  if (signal?.aborted) throw new Error("Upload cancelled.")
+  console.warn("Audio extraction failed, uploading original video:", err)
+  onStatus?.({
+    stage: "extracting",
+    message: "Couldn't extract audio here — uploading the original video instead…",
+  })
+}
+
+onStatus?.({ stage: "uploading", progress: 0, message: uploadLabel })
+await videoApi.processVideo(videoId, uploadFile, {
+  signal,
+  onUploadProgress: (p) => {
+    if (p < 1) onStatus?.({ stage: "uploading", progress: p, message: uploadLabel })
+    else
+      onStatus?.({
+        stage: "processing",
+        message: "Processing your video — transcribing & embedding…",
+      })
+  },
+})
 
         onStatus?.({ stage: "initializing", message: "Starting your chat…" })
         const initRes = await chatApi.initializeChat(videoId)
